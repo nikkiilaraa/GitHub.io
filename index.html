@@ -291,5 +291,146 @@
 
   </div>
 </section>
+  <!-- LIBRERÍA DE SUPABASE -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- SECCIÓN REAL DE REGISTRO Y SOLICITUD (TAREA 6) -->
+<section id="registro-real" style="background-color: #f1f5f9; padding: 40px 20px; font-family: Arial, sans-serif;">
+  <div style="max-width: 520px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+    
+    <h2 style="color: #0f172a; text-align: center; margin-top: 0;">Portal de Aspirantes — Vuela Alto</h2>
+
+    <!-- PANTALLA 1: ENTRAR O REGISTRARSE -->
+    <div id="caja-auth">
+      <p style="color: #64748b; font-size: 14px; text-align: center;">
+        Crea una cuenta o inicia sesión para guardar tu solicitud de información.
+      </p>
+      <input type="email" id="correo-usuario" placeholder="Correo electrónico" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+      <input type="password" id="pass-usuario" placeholder="Contraseña (mínimo 6 caracteres)" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+      
+      <div style="display: flex; gap: 10px;">
+        <button onclick="registrarUsuario()" style="flex: 1; background-color: #0f172a; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+          Registrarse
+        </button>
+        <button onclick="entrarUsuario()" style="flex: 1; background-color: #f97316; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+          Entrar
+        </button>
+      </div>
+    </div>
+
+    <!-- PANTALLA 2: GUARDAR Y CONSULTAR DATOS (SOLO SE VE AL ENTRAR) -->
+    <div id="caja-datos" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; background: #e0f2fe; padding: 10px 14px; border-radius: 8px; margin-bottom: 15px;">
+        <span id="saludo-usuario" style="font-size: 13px; color: #0369a1; font-weight: bold;"></span>
+        <button onclick="salirUsuario()" style="background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">
+          Salir
+        </button>
+      </div>
+
+      <h3 style="color: #0f172a; font-size: 16px; margin-bottom: 10px;">Guardar nueva solicitud</h3>
+      <input type="text" id="nombre-aspirante" placeholder="Tu nombre completo" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+      <input type="text" id="tel-aspirante" placeholder="Teléfono / WhatsApp" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+      <select id="area-aspirante" style="width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+        <option value="Vuelos Nacionales">Vuelos Nacionales</option>
+        <option value="Vuelos Internacionales">Vuelos Internacionales</option>
+        <option value="Aviación Ejecutiva">Aviación Ejecutiva</option>
+      </select>
+      <button onclick="guardarSolicitud()" style="width: 100%; background-color: #f97316; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+        Guardar Solicitud
+      </button>
+
+      <h3 style="color: #0f172a; font-size: 16px; margin-top: 25px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+        Mis solicitudes guardadas:
+      </h3>
+      <ul id="lista-solicitudes" style="padding-left: 18px; color: #334155; font-size: 14px;"></ul>
+    </div>
+
+    <p id="mensaje-estado" style="margin-top: 15px; font-size: 13px; text-align: center; font-weight: bold; color: #0f172a;"></p>
+  </div>
+</section>
+
+<script>
+  const SUPABASE_URL = 'https://utzmbkoiqoommevpbdnf.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_NHfAGSD9zuGclMqveLuYog_N3briCcw';
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  async function revisarSesion() {
+    const { data: { session } } = await db.auth.getSession();
+    if (session) {
+      document.getElementById('caja-auth').style.display = 'none';
+      document.getElementById('caja-datos').style.display = 'block';
+      document.getElementById('saludo-usuario').innerText = 'Conectado: ' + session.user.email;
+      cargarSolicitudes();
+    } else {
+      document.getElementById('caja-auth').style.display = 'block';
+      document.getElementById('caja-datos').style.display = 'none';
+    }
+  }
+
+  async function registrarUsuario() {
+    const email = document.getElementById('correo-usuario').value;
+    const password = document.getElementById('pass-usuario').value;
+    const { error } = await db.auth.signUp({ email, password });
+    if (error) {
+      document.getElementById('mensaje-estado').innerText = 'Error: ' + error.message;
+    } else {
+      document.getElementById('mensaje-estado').innerText = '¡Cuenta creada! Entrando...';
+      revisarSesion();
+    }
+  }
+
+  async function entrarUsuario() {
+    const email = document.getElementById('correo-usuario').value;
+    const password = document.getElementById('pass-usuario').value;
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    if (error) {
+      document.getElementById('mensaje-estado').innerText = 'Error al entrar: ' + error.message;
+    } else {
+      document.getElementById('mensaje-estado').innerText = '';
+      revisarSesion();
+    }
+  }
+
+  async function salirUsuario() {
+    await db.auth.signOut();
+    document.getElementById('mensaje-estado').innerText = 'Sesión cerrada.';
+    revisarSesion();
+  }
+
+  async function guardarSolicitud() {
+    const nombre_completo = document.getElementById('nombre-aspirante').value;
+    const telefono = document.getElementById('tel-aspirante').value;
+    const area_interes = document.getElementById('area-aspirante').value;
+    if (!nombre_completo) return alert('Escribe tu nombre');
+
+    const { error } = await db.from('solicitudes_aspirantes').insert([{ nombre_completo, telefono, area_interes }]);
+    if (error) {
+      document.getElementById('mensaje-estado').innerText = 'Error al guardar: ' + error.message;
+    } else {
+      document.getElementById('mensaje-estado').innerText = '¡Solicitud guardada con éxito!';
+      document.getElementById('nombre-aspirante').value = '';
+      document.getElementById('tel-aspirante').value = '';
+      cargarSolicitudes();
+    }
+  }
+
+  async function cargarSolicitudes() {
+    const { data, error } = await db.from('solicitudes_aspirantes').select('*');
+    const lista = document.getElementById('lista-solicitudes');
+    lista.innerHTML = '';
+    if (data && data.length > 0) {
+      data.forEach(item => {
+        const li = document.createElement('li');
+        li.style.marginBottom = '8px';
+        li.innerText = `${item.nombre_completo} — ${item.area_interes} (Tel: ${item.telefono || 'N/A'})`;
+        lista.appendChild(li);
+      });
+    } else {
+      lista.innerHTML = '<li style="color:#94a3b8;">Aún no tienes solicitudes guardadas.</li>';
+    }
+  }
+
+  revisarSesion();
+</script>
 </body>
 </html>
